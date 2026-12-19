@@ -6,7 +6,14 @@
         <RootNamespace>PluginDatabricks</RootNamespace>
         <Version>1.0.0</Version>
         <PluginId>plugin-databricks</PluginId>
-        <PublishBase>$(MSBuildProjectDirectory)\bin\Release\netcoreapp3.1</PublishBase>
+        <PublishBase>$(MSBuildProjectDirectory)/bin/Release/netcoreapp3.1</PublishBase>
+        <RuntimeIdentifiers>win-x64;linux-x64;osx-x64</RuntimeIdentifiers>
+    </PropertyGroup>
+
+    <!-- The agent may not have the .NET Core 3.1 runtime, so a publish for a platform includes it.
+         Newer SDKs no longer imply this from the runtime identifier. -->
+    <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+        <SelfContained>true</SelfContained>
     </PropertyGroup>
 
     <ItemGroup>
@@ -29,26 +36,24 @@
         <Manifest Include="$(MSBuildProjectDirectory)/../manifest.json" />
     </ItemGroup>
 
-    <Target Name="ZipWindows" AfterTargets="Publish" Condition="$(Configuration) == 'Release' And Exists('$(PublishBase)\win-x64\publish')">
-        <Copy SourceFiles="@(Icon);@(Manifest);@(License)" DestinationFolder="$(PublishBase)\win-x64\publish" />
-        <Delete Files="$(PublishBase)\win-x64\$(PluginId)_$(Version)_windows_amd64.zip" />
-        <ZipDirectory SourceDirectory="$(PublishBase)\win-x64\publish" DestinationFile="$(PublishBase)\win-x64\$(PluginId)_$(Version)_windows_amd64.zip" />
-    </Target>
-    <Target Name="ZipOSX" AfterTargets="Publish" Condition="$(Configuration) == 'Release' And Exists('$(PublishBase)\osx-x64\publish')">
-        <Copy SourceFiles="@(Icon);@(Manifest);@(License)" DestinationFolder="$(PublishBase)\osx-x64\publish" />
-        <Delete Files="$(PublishBase)\osx-x64\$(PluginId)_$(Version)_darwin_amd64.zip" />
-        <ZipDirectory SourceDirectory="$(PublishBase)\osx-x64\publish" DestinationFile="$(PublishBase)\osx-x64\$(PluginId)_$(Version)_darwin_amd64.zip" />
-    </Target>
-    <Target Name="ZipLinux" AfterTargets="Publish" Condition="$(Configuration) == 'Release' And Exists('$(PublishBase)\linux-x64\publish')">
-        <Copy SourceFiles="@(Icon);@(Manifest);@(License)" DestinationFolder="$(PublishBase)\linux-x64\publish" />
-        <Delete Files="$(PublishBase)\linux-x64\$(PluginId)_$(Version)_linux_amd64.zip" />
-        <ZipDirectory SourceDirectory="$(PublishBase)\linux-x64\publish" DestinationFile="$(PublishBase)\linux-x64\$(PluginId)_$(Version)_linux_amd64.zip" />
+    <!-- The OS name in the zip's file name, as the AUGR agent expects it -->
+    <PropertyGroup>
+        <PluginOs Condition="'$(RuntimeIdentifier)' == 'win-x64'">windows</PluginOs>
+        <PluginOs Condition="'$(RuntimeIdentifier)' == 'osx-x64'">darwin</PluginOs>
+        <PluginOs Condition="'$(RuntimeIdentifier)' == 'linux-x64'">linux</PluginOs>
+        <PluginZip>$(PluginId)_$(Version)_$(PluginOs)_amd64.zip</PluginZip>
+    </PropertyGroup>
+
+    <!-- After a Release publish for a platform: add the manifest, icon and license, and zip the publish
+         folder next to it, e.g. bin/Release/netcoreapp3.1/linux-x64/plugin-databricks_1.0.0_linux_amd64.zip -->
+    <Target Name="ZipPlugin" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release' And '$(PluginOs)' != ''">
+        <Copy SourceFiles="@(Icon);@(Manifest);@(License)" DestinationFolder="$(PublishDir)" />
+        <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(PublishDir)../$(PluginZip)" Overwrite="true" />
+        <Message Importance="high" Text="Plugin zip: $([System.IO.Path]::GetFullPath('$(PublishDir)../$(PluginZip)'))" />
     </Target>
 
     <Target Name="CleanZip" AfterTargets="Clean">
-        <Delete Files="$(PublishBase)\win-x64\$(PluginId)_$(Version)_windows_amd64.zip" />
-        <Delete Files="$(PublishBase)\osx-x64\$(PluginId)_$(Version)_darwin_amd64.zip" />
-        <Delete Files="$(PublishBase)\linux-x64\$(PluginId)_$(Version)_linux_amd64.zip" />
+        <Delete Files="$(PublishBase)/win-x64/$(PluginId)_$(Version)_windows_amd64.zip;$(PublishBase)/osx-x64/$(PluginId)_$(Version)_darwin_amd64.zip;$(PublishBase)/linux-x64/$(PluginId)_$(Version)_linux_amd64.zip" />
     </Target>
 
 </Project>

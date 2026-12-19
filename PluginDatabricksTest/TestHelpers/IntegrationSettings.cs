@@ -8,7 +8,8 @@ namespace PluginDatabricksTest.TestHelpers
     /// <summary>
     /// Settings for tests against a real Databricks workspace, read from environment variables:
     /// DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID, and DATABRICKS_TOKEN and/or
-    /// DATABRICKS_CLIENT_ID + DATABRICKS_CLIENT_SECRET
+    /// DATABRICKS_CLIENT_ID + DATABRICKS_CLIENT_SECRET. Tests that create tables also need
+    /// DATABRICKS_TEST_SCHEMA (catalog.schema) where the credentials can create, modify and drop tables.
     /// </summary>
     public static class IntegrationSettings
     {
@@ -21,6 +22,24 @@ namespace PluginDatabricksTest.TestHelpers
         public static bool HasWorkspace => Host != null && WarehouseId != null;
         public static bool HasPat => HasWorkspace && Token != null;
         public static bool HasOAuth => HasWorkspace && ClientId != null && ClientSecret != null;
+
+        /// <summary>
+        /// catalog.schema where tests may create tables
+        /// </summary>
+        public static string TestSchema => Env("DATABRICKS_TEST_SCHEMA");
+
+        public static bool HasWritableSchema => (HasOAuth || HasPat) && TestSchema != null;
+
+        public static string TestCatalogName => TestSchema?.Split('.')[0];
+        public static string TestSchemaName => TestSchema?.Split('.')[1];
+
+        /// <summary>
+        /// The service principal when configured (it is what the grants are for), else the PAT
+        /// </summary>
+        public static Settings WritableSettings()
+        {
+            return HasOAuth ? OAuthSettings() : PatSettings();
+        }
 
         public static Settings PatSettings()
         {
@@ -62,6 +81,20 @@ namespace PluginDatabricksTest.TestHelpers
             if (!IntegrationSettings.HasPat)
             {
                 Skip = "Set DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID and DATABRICKS_TOKEN to run";
+            }
+        }
+    }
+
+    /// <summary>
+    /// A test that creates tables; skipped unless credentials and DATABRICKS_TEST_SCHEMA are set
+    /// </summary>
+    public sealed class WritableFactAttribute : FactAttribute
+    {
+        public WritableFactAttribute()
+        {
+            if (!IntegrationSettings.HasWritableSchema)
+            {
+                Skip = "Set the workspace and credential variables and DATABRICKS_TEST_SCHEMA (catalog.schema) to run";
             }
         }
     }

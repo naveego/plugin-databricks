@@ -24,10 +24,15 @@ namespace PluginDatabricksTest.TestHelpers
             {
                 return Parameters.Single(p => p.Name == name).Value;
             }
+
+            public bool HasValue(string value)
+            {
+                return Parameters.Any(p => p.Value == value);
+            }
         }
 
-        private readonly List<(Func<string, bool> Match, Func<StatementResult> Result)> _handlers =
-            new List<(Func<string, bool>, Func<StatementResult>)>();
+        private readonly List<(Func<Call, bool> Match, Func<StatementResult> Result)> _handlers =
+            new List<(Func<Call, bool>, Func<StatementResult>)>();
 
         public List<Call> Calls { get; } = new List<Call>();
 
@@ -41,13 +46,21 @@ namespace PluginDatabricksTest.TestHelpers
 
         public FakeApiClient On(Func<string, bool> match, (string Name, string Type)[] columns, params object[][] rows)
         {
-            _handlers.Add((match, () => Result(columns, rows)));
+            _handlers.Add((call => match(call.Sql), () => Result(columns, rows)));
             return this;
         }
 
         public FakeApiClient Throw(string contains, Exception exception)
         {
-            _handlers.Add((sql => sql.Contains(contains), () => throw exception));
+            return Throw(call => call.Sql.Contains(contains), exception);
+        }
+
+        /// <summary>
+        /// Fails statements matching the call, e.g. by a parameter value
+        /// </summary>
+        public FakeApiClient Throw(Func<Call, bool> match, Exception exception)
+        {
+            _handlers.Add((match, () => throw exception));
             return this;
         }
 
@@ -76,19 +89,20 @@ namespace PluginDatabricksTest.TestHelpers
             IEnumerable<StatementParameter> parameters = null, StatementOptions options = null,
             CancellationToken cancellationToken = default)
         {
+            var call = new Call
+            {
+                Sql = statement,
+                Parameters = parameters?.ToList() ?? new List<StatementParameter>(),
+                Options = options ?? new StatementOptions()
+            };
             lock (Calls)
             {
-                Calls.Add(new Call
-                {
-                    Sql = statement,
-                    Parameters = parameters?.ToList() ?? new List<StatementParameter>(),
-                    Options = options ?? new StatementOptions()
-                });
+                Calls.Add(call);
             }
 
             foreach (var (match, result) in _handlers)
             {
-                if (match(statement))
+                if (match(call))
                 {
                     return Task.FromResult(result());
                 }

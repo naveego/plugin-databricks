@@ -104,7 +104,15 @@ ORDER BY t.table_schema, t.table_name, c.ordinal_position";
                 return catalogs;
             }
 
-            // Unity Catalog stores catalog and schema names in lowercase
+            return GroupScope(entries);
+        }
+
+        /// <summary>
+        /// Groups Discovery Scope entries by catalog. A catalog listed on its own covers all its schemas.
+        /// Names are lowercased, as Unity Catalog stores them.
+        /// </summary>
+        public static List<CatalogScope> GroupScope(IEnumerable<DiscoveryScopeEntry> entries)
+        {
             var scopes = new List<CatalogScope>();
             foreach (var group in entries.GroupBy(e => e.Catalog.ToLowerInvariant()))
             {
