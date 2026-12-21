@@ -219,7 +219,7 @@ Logs go to the agent's log directory. Every statement the plugin runs also appea
 
 ## Customer setup
 
-How the customer creates a service principal or token and grants access is written up in a separate guide, `AUTH-SETUP.md`. It is kept outside the repository for now.
+How the customer creates a service principal or token and grants access is written up in a separate guide for Azure and AWS: [docs/AUTH-SETUP.md](docs/AUTH-SETUP.md).
 
 ## Development
 
@@ -242,7 +242,7 @@ dotnet test PluginDatabricks.sln        # unit tests; integration tests are skip
   - Unit tests use a fake client (`FakeApiClient`) or mocked HTTP, and need no workspace.
   - Classes ending in `IntegrationTest` need a real workspace.
 - `manifest.json`: plugin metadata and the connection settings form.
-- `icon.png`: a placeholder icon.
+- `icon.png`: the plugin icon, referenced by `iconFile` in the manifest.
 
 ### Integration tests
 

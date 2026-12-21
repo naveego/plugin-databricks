@@ -1,7 +1,7 @@
 {
   "id": "plugin-databricks",
   "displayName": "Databricks",
-  "description": "Publisher which connects to Databricks SQL warehouses (Unity Catalog)",
+  "description": "Publisher which connects to Databricks SQL warehouses",
   "apiVersion": "2",
   "versionDescription": "Version 1.0.0",
   "version": "1.0.0",
@@ -101,11 +101,7 @@
           "minimum": 1
         }
       },
-      "required": [
-        "WorkspaceUrl",
-        "WarehouseId",
-        "AuthType"
-      ],
+      "required": ["WorkspaceUrl", "WarehouseId", "AuthType"],
       "dependencies": {
         "AuthType": {
           "oneOf": [
