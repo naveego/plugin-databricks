@@ -639,6 +639,22 @@ namespace PluginDatabricksTest.API
             Assert.Equal(3, writer.Acknowledged);
         }
 
+        [Theory]
+        [InlineData(0, 30)]
+        [InlineData(-5, 30)]
+        [InlineData(1, 1)]
+        [InlineData(2, 2)]
+        [InlineData(9, 9)]
+        [InlineData(10, 10)]
+        [InlineData(29, 29)]
+        [InlineData(30, 30)]
+        [InlineData(31, 30)]
+        [InlineData(3600, 30)]
+        public void WriterMaxWaitTest(int commitSlaSeconds, int expectedSeconds)
+        {
+            Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), ReplicationBatchWriter.GetMaxWait(commitSlaSeconds));
+        }
+
         [Fact]
         public async Task WriterTimerFlushTest()
         {

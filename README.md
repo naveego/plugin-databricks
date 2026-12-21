@@ -165,7 +165,7 @@ When the write is prepared:
 
 Writing:
 - **Batches:** records are buffered and written as one MERGE per table.
-  - A batch is written when it reaches `ReplicationBatchSize`, when its oldest record has waited half the job's commit SLA (10 s if the job has none), or when the stream ends.
+  - A batch is written when it reaches `ReplicationBatchSize`, when its oldest record has waited the job's commit SLA or 30 s, whichever is smaller (30 s if the job has none), or when the stream ends.
   - Statements are split to stay under Databricks' limit of 10,000 parameters.
   - A record repeated within a batch counts once, using its last copy.
 - **Deletes:** a golden record with no data is deleted along with its versions. Versions that a record no longer lists are deleted too.

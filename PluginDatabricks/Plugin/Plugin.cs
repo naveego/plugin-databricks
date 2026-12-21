@@ -567,9 +567,7 @@ namespace PluginDatabricks.Plugin
                 {
                     Logger.Info("Writing replication records to Databricks...");
 
-                    var maxWait = writeSettings.CommitSLA > 0
-                        ? TimeSpan.FromSeconds(Math.Max(0.1, writeSettings.CommitSLA / 2.0))
-                        : TimeSpan.FromSeconds(10);
+                    var maxWait = ReplicationBatchWriter.GetMaxWait(writeSettings.CommitSLA);
                     var writer = new ReplicationBatchWriter(_apiClient, writeSettings.ReplicationTables,
                         _server.Settings.ReplicationBatchSize, maxWait, SendAck, cancellationToken);
                     writer.Start();

@@ -17,10 +17,27 @@ namespace PluginDatabricks.API.Replication
     /// Writes replication records in batches. Each Delta write is a transaction that takes seconds,
     /// so records are buffered and written with a few MERGE/DELETE statements per batch.
     /// A batch is flushed when it reaches the batch size, when its oldest record has waited
-    /// maxWait (half the commit SLA), or when the stream ends. Every record is acknowledged.
+    /// maxWait (see GetMaxWait), or when the stream ends. Every record is acknowledged.
     /// </summary>
     public class ReplicationBatchWriter
     {
+        /// <summary>
+        /// Longest a record waits in the buffer when the job's commit SLA is longer, or not set
+        /// </summary>
+        public static readonly TimeSpan DefaultMaxWait = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// How long a record may wait in the buffer: the job's commit SLA or 30 seconds, whichever is smaller
+        /// </summary>
+        /// <param name="commitSlaSeconds">The job's commit SLA; 0 or less means none</param>
+        /// <returns></returns>
+        public static TimeSpan GetMaxWait(int commitSlaSeconds)
+        {
+            return commitSlaSeconds > 0 && commitSlaSeconds < DefaultMaxWait.TotalSeconds
+                ? TimeSpan.FromSeconds(commitSlaSeconds)
+                : DefaultMaxWait;
+        }
+
         private static readonly JsonSerializerSettings ReadSettings = new JsonSerializerSettings
         {
             // keep values as sent: dates stay strings, decimals keep their digits

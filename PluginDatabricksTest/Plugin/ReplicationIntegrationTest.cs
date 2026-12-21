@@ -325,7 +325,7 @@ namespace PluginDatabricksTest.Plugin
             using var call = _client.WriteStream();
             await call.RequestStream.WriteAsync(Golden("r1", new {id = 1, name = "Ann"}));
 
-            // the ack arrives while the stream is still open: the 1 second timer flushed it
+            // the ack arrives while the stream is still open: the timer flushed it after the 2 second SLA
             var next = call.ResponseStream.MoveNext();
             var finished = await Task.WhenAny(next, Task.Delay(TimeSpan.FromSeconds(60)));
             Assert.Same(next, finished);
