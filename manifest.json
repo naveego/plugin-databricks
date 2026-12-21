@@ -1,0 +1,144 @@
+{
+  "id": "plugin-databricks",
+  "displayName": "Databricks",
+  "description": "Publisher which connects to Databricks SQL warehouses",
+  "apiVersion": "2",
+  "versionDescription": "Version 1.0.0",
+  "version": "1.0.0",
+  "iconFile": "icon.png",
+  "executable": "PluginDatabricks",
+  "kind": "publisher",
+  "os": "$GOOS",
+  "arch": "$GOARCH",
+  "accessGroups": [],
+  "canConfigure": true,
+  "canProduceMultipleSchemas": true,
+  "canAcceptQueryBasedSchemas": true,
+  "canUseOAuth": false,
+  "canConfigureWrite": true,
+  "canWrite": true,
+  "canConfigureReplication": true,
+  "canWriteReplication": true,
+  "canDiscoverRelatedEntities": true,
+  "querySchema": {
+    "ui": {
+      "ui:widget": "code",
+      "ui:options": {
+        "language": "sql"
+      }
+    },
+    "schema": {
+      "type": "string"
+    }
+  },
+  "configSchema": {
+    "ui": {
+      "ui:order": [
+        "WorkspaceUrl",
+        "WarehouseId",
+        "AuthType",
+        "*",
+        "DiscoveryScope",
+        "DisableDiscovery",
+        "WarehouseStartTimeoutSeconds",
+        "ReplicationBatchSize"
+      ],
+      "ClientSecret": {
+        "ui:widget": "password"
+      },
+      "AccessToken": {
+        "ui:widget": "password"
+      }
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "WorkspaceUrl": {
+          "type": "string",
+          "title": "Workspace URL",
+          "description": "The URL of the Databricks workspace, e.g. https://adb-1234567890123456.7.azuredatabricks.net"
+        },
+        "WarehouseId": {
+          "type": "string",
+          "title": "Warehouse ID",
+          "description": "The ID of the SQL warehouse to run queries on. It is the last part of the warehouse's HTTP path (/sql/1.0/warehouses/<id>)."
+        },
+        "AuthType": {
+          "type": "string",
+          "title": "Authentication Type",
+          "description": "How the plugin signs in to Databricks",
+          "default": "OAuth M2M",
+          "enum": ["OAuth M2M", "Personal Access Token"]
+        },
+        "DiscoveryScope": {
+          "type": "array",
+          "title": "Discovery Scope",
+          "description": "Optional. Catalogs (catalog) or schemas (catalog.schema) to discover. If empty, every Unity Catalog catalog the credentials can access is discovered.",
+          "minItems": 0,
+          "items": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "DisableDiscovery": {
+          "type": "boolean",
+          "title": "Disable Discovery",
+          "description": "Disable automatic discovery",
+          "default": false
+        },
+        "WarehouseStartTimeoutSeconds": {
+          "type": "integer",
+          "title": "Warehouse Start Timeout (seconds)",
+          "description": "How long to wait for a stopped SQL warehouse to start",
+          "default": 600,
+          "minimum": 1
+        },
+        "ReplicationBatchSize": {
+          "type": "integer",
+          "title": "Replication Batch Size",
+          "description": "Maximum number of records written to Databricks in one replication batch",
+          "default": 500,
+          "minimum": 1
+        }
+      },
+      "required": ["WorkspaceUrl", "WarehouseId", "AuthType"],
+      "dependencies": {
+        "AuthType": {
+          "oneOf": [
+            {
+              "properties": {
+                "AuthType": {
+                  "enum": ["OAuth M2M"]
+                },
+                "ClientId": {
+                  "type": "string",
+                  "title": "Client ID",
+                  "description": "The application ID of the Databricks service principal"
+                },
+                "ClientSecret": {
+                  "type": "string",
+                  "title": "Client Secret",
+                  "description": "An OAuth secret generated for the service principal"
+                }
+              },
+              "required": ["ClientId", "ClientSecret"]
+            },
+            {
+              "properties": {
+                "AuthType": {
+                  "enum": ["Personal Access Token"]
+                },
+                "AccessToken": {
+                  "type": "string",
+                  "title": "Access Token",
+                  "description": "A Databricks personal access token"
+                }
+              },
+              "required": ["AccessToken"]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

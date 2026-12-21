@@ -1,0 +1,57 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "build",
+                "${workspaceFolder}/PluginDatabricks/PluginDatabricks.csproj",
+                "/property:GenerateFullPaths=true",
+                "/consoleloggerparameters:NoSummary"
+            ],
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "test",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "test",
+                "${workspaceFolder}/PluginDatabricksTest/PluginDatabricksTest.csproj"
+            ],
+            "problemMatcher": "$msCompile",
+            "group": "test"
+        },
+        {
+            "label": "publish (plugin zip)",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "publish",
+                "${workspaceFolder}/PluginDatabricks/PluginDatabricks.csproj",
+                "-c",
+                "Release",
+                "-r",
+                "${input:runtime}",
+                "/property:GenerateFullPaths=true",
+                "/consoleloggerparameters:NoSummary"
+            ],
+            "problemMatcher": "$msCompile"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "runtime",
+            "type": "pickString",
+            "description": "Platform to package for",
+            "options": [
+                "linux-x64",
+                "win-x64",
+                "osx-x64"
+            ],
+            "default": "linux-x64"
+        }
+    ]
+}
